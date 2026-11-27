@@ -370,7 +370,6 @@ function renderSuppliers() {
 }
 
 // --- TWO-TIER LEAD AUDITOR PORTAL ---
-
 async function initAuditorPortal() {
   const adminPanel = document.getElementById("adminPanel");
   const toggleBtn = document.getElementById("toggleAdminBtn");
@@ -380,3 +379,175 @@ async function initAuditorPortal() {
   });
 
   document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("adminEmail").value.trim();
+    const password = document.getElementById("adminPassword").value;
+    const msg = document.getElementById("adminLoginMsg");
+    msg.textContent = "Authenticating...";
+    msg.style.color = "#38bdf8";
+
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      msg.textContent = `⚠️ ${error ? error.message : "Login failed."}`;
+      msg.style.color = "#ef4444";
+      return;
+    }
+
+    const ok = await loadAuditorProfile(data.user.email);
+    if (!ok) {
+      await sb.auth.signOut();
+      msg.textContent = "⛔ Access denied: Not an active CyberEssentials UK auditor.";
+      msg.style.color = "#ef4444";
+      return;
+    }
+
+    msg.textContent = "";
+    document.getElementById("adminLoginForm").reset();
+  });
+
+  document.getElementById("adminLogoutBtn")?.addEventListener("click", async () => {
+    await sb.auth.signOut();
+    currentAuditor = null;
+    document.getElementById("adminControls").classList.add("hidden");
+    document.getElementById("adminLoginForm").classList.remove("hidden");
+    document.getElementById("mainAdminUserSection").classList.add("hidden");
+    renderBreachesFeed();
+  });
+
+  document.getElementById("addAdminForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const addMsg = document.getElementById("addAdminMsg");
+    const newEmail = document.getElementById("newAdminEmail").value.trim();
+    const newName = document.getElementById("newAdminName").value.trim();
+
+    addMsg.textContent = "Adding auditor...";
+    addMsg.style.color = "#38bdf8";
+
+    const { error } = await sb.rpc("add_ce_auditor", {
+      target_email: newEmail,
+      target_name: newName
+    });
+
+    if (error) {
+      addMsg.textContent = `⚠️ ${error.message}`;
+      addMsg.style.color = "#ef4444";
+      return;
+    }
+
+    addMsg.textContent = `✅ Added ${newEmail} as Standard Auditor.`;
+    addMsg.style.color = "#22c55e";
+    document.getElementById("addAdminForm").reset();
+    await loadAuditorsList();
+  });
+
+  const { data: sessionData } = await sb.auth.getSession();
+  if (sessionData?.session?.user?.email) {
+    await loadAuditorProfile(sessionData.session.user.email);
+  }
+}
+
+async function loadAuditorProfile(email) {
+  const { data, error } = await sb
+    .from("ce_auditors")
+    .select("*")
+    .ilike("email", email)
+    .eq("is_blocked", false)
+    .maybeSingle();
+
+  if (error || !data) return false;
+
+  currentAuditor = data;
+  document.getElementById("adminLoginForm").classList.add("hidden");
+  document.getElementById("adminControls").classList.remove("hidden");
+  document.getElementById("adminUserLabel").textContent = `${data.email} (${data.role})`;
+  document.getElementById("adminRoleBadge").textContent =
+    data.role === "main_auditor" ? "Lead Auditor" : "Standard Auditor";
+
+  if (data.role === "main_auditor") {
+    document.getElementById("mainAdminUserSection").classList.remove("hidden");
+    await loadAuditorsList();
+  } else {
+    document.getElementById("mainAdminUserSection").classList.add("hidden");
+  }
+
+  renderAuditorAssessments();
+  renderBreachesFeed();
+  return true;
+}
+
+function renderAuditorAssessments() {
+  const list = document.getElementById("adminAssessmentsList");
+  if (!list) return;
+  if (!recentAssessments.length) {
+    list.innerHTML = `<li class="muted">No assessments submitted yet.</li>`;
+    return;
+  }
+
+  list.innerHTML = recentAssessments
+    .map(
+      (a) => `<li>
+        <strong>${escapeHTML(a.org_name)} (${a.score}%)</strong> — ${escapeHTML(a.sector)}
+        <br /><small class="muted">Status: ${escapeHTML(a.auditor_status)} • Gaps: ${escapeHTML(a.failing_controls || "None")}</small>
+        <div style="margin-top:0.35rem;display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <button type="button" class="btn-outline btn-sm" onclick="verifyAssessment('${a.id}', 'VERIFIED')">✅ Verify</button>
+          <button type="button" class="btn-outline btn-sm" onclick="verifyAssessment('${a.id}', 'ACTION_REQUIRED')">⚠️ Flag Gaps</button>
+          <button type="button" class="btn-outline btn-sm" onclick="deleteAssessment('${a.id}')">🗑️ Delete</button>
+        </div>
+      </li>`
+    )
+    .join("");
+}
+
+window.verifyAssessment = async function (id, status) {
+  await sb
+    .from("ce_assessments")
+    .update({ auditor_status: status, verified_by: currentAuditor?.email || "auditor" })
+    .eq("id", id);
+  await fetchAssessments();
+};
+
+window.deleteAssessment = async function (id) {
+  await sb.from("ce_assessments").delete().eq("id", id);
+  await fetchAssessments();
+};
+
+async function loadAuditorsList() {
+  const list = document.getElementById("adminUsersList");
+  if (!list) return;
+  const { data, error } = await sb.from("ce_auditors").select("*").order("created_at", { ascending: true });
+  if (error || !Array.isArray(data)) return;
+
+  list.innerHTML = data
+    .map((u) => {
+      const isMain = u.role === "main_auditor";
+      const btn = isMain
+        ? `<span class="badge-sec">Lead Auditor</span>`
+        : `<button type="button" class="btn-outline btn-sm" onclick="toggleBlockAuditor('${escapeHTML(u.email)}', ${!u.is_blocked})">
+            ${u.is_blocked ? "Unblock" : "Block"}
+          </button>`;
+      return `<li style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <div>
+          <strong>${escapeHTML(u.full_name)}</strong>
+          <br /><small class="muted">${escapeHTML(u.email)} • ${u.is_blocked ? "🔴 Blocked" : "🟢 Active"}</small>
+        </div>
+        ${btn}
+      </li>`;
+    })
+    .join("");
+}
+
+window.toggleBlockAuditor = async function (email, blocked) {
+  await sb.rpc("set_ce_auditor_blocked", { target_email: email, blocked });
+  await loadAuditorsList();
+};
+
+function subscribeRealtime() {
+  sb.channel("ce-uk-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "ce_assessments" }, () => {
+      fetchAssessments();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "ce_breaches" }, () => {
+      fetchBreaches();
+    })
+    .subscribe();
+}
