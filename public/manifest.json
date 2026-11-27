@@ -1,1 +1,11 @@
+{
+  "name": "CyberEssentials UK — NCSC Readiness & 72h ICO Breach Portal",
+  "short_name": "CyberEssentials UK",
+  "description": "UK NCSC Cyber Essentials 5-control readiness assessment, UK GDPR 72-hour ICO breach timer, and supplier security register.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary"
+}
 
