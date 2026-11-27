@@ -1,4 +1,4 @@
-const CACHE_NAME = "cyberessentials-uk-v1";
+const CACHE_NAME = "cyberessentials-uk-v2";
 const ASSETS = [
   "/",
   "/index.html",
