@@ -1,1 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="CyberEssentials UK — NCSC 5-Control Readiness Assessment, UK GDPR 72-Hour ICO Breach Timer, and Supplier Security Register." />
+  <title>CyberEssentials UK | NCSC Readiness &amp; ICO Breach Portal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://unpkg.com"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<scr' + 'ipt src="https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></scr' + 'ipt>');
+    }
+  </script>
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="#readinessTab" id="homeBrandBtn" class="brand" title="Back to NCSC Readiness">
+        <span class="brand-badge">UK</span>
+        <div>
+          <h1>CyberEssentials UK</h1>
+          <p class="subtitle">NCSC 5-Control Readiness &amp; 72h ICO Breach Portal</p>
+        </div>
+      </a>
+      <div class="header-actions">
+        <span id="liveIndicator" class="live-pill" title="Realtime Audit Sync">● Live</span>
+        <button id="toggleAdminBtn" class="btn-outline btn-sm" type="button">🛡️ Lead Auditor</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TWO-TIER LEAD AUDITOR PORTAL -->
+    <section id="adminPanel" class="card admin-card hidden stack">
+      <div class="card-header">
+        <h2>🛡️ Lead Auditor Governance Portal</h2>
+        <span id="adminRoleBadge" class="badge-sec">Restricted</span>
+      </div>
+
+      <form id="adminLoginForm" class="stack">
+        <p class="muted">Sign in with an active CyberEssentials UK auditor account to verify assessments or manage breach logs.</p>
+        <div class="grid-2">
+          <input type="email" id="adminEmail" placeholder="Auditor Email" required />
+          <input type="password" id="adminPassword" placeholder="Password" required />
+        </div>
+        <button type="submit" class="btn-primary">Sign In as Auditor</button>
+        <p id="adminLoginMsg" class="feedback-msg"></p>
+      </form>
+
+      <div id="adminControls" class="hidden stack">
+        <div class="admin-bar">
+          <span class="muted">Signed in: <strong id="adminUserLabel"></strong></span>
+          <button type="button" id="adminLogoutBtn" class="btn-outline btn-sm">Sign Out</button>
+        </div>
+
+        <hr />
+        <h3>📋 Submitted Readiness Assessments (Verify or Flag)</h3>
+        <ul id="adminAssessmentsList" class="feed-list">
+          <li class="muted">Loading submitted assessments...</li>
+        </ul>
+
+        <div id="mainAdminUserSection" class="hidden stack">
+          <hr />
+          <h3>👑 Lead Auditor: Manage Auditor Accounts</h3>
+          <form id="addAdminForm" class="grid-2">
+            <input type="email" id="newAdminEmail" placeholder="New Auditor Email" required />
+            <input type="text" id="newAdminName" placeholder="Full Name &amp; Role" required />
+            <button type="submit" class="btn-primary">Add Standard Auditor</button>
+          </form>
+          <p id="addAdminMsg" class="feedback-msg"></p>
+          <ul id="adminUsersList" class="feed-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs" aria-label="Primary">
+      <button type="button" class="tab active" data-tab="readinessTab">🛡️ NCSC 5 Controls</button>
+      <button type="button" class="tab" data-tab="breachTab">⏱️ 72h ICO Timer</button>
+      <button type="button" class="tab" data-tab="suppliersTab">📋 Supplier Register</button>
+    </nav>
+
+    <!-- TAB 1: NCSC CYBER ESSENTIALS 5 CONTROLS -->
+    <section id="readinessTab" class="tab-panel stack">
+      <div class="card stack">
+        <div class="card-header">
+          <h2>🛡️ NCSC Cyber Essentials Readiness Check</h2>
+          <span class="badge-sec">UK NCSC v3.2</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="orgNameInput">Organisation / Client Name</label>
+            <input type="text" id="orgNameInput" maxlength="80" placeholder="e.g., Birchwood Engineering Ltd" />
+          </div>
+          <div>
+            <label for="sectorSelect">UK Industry Sector</label>
+            <select id="sectorSelect">
+              <option value="Engineering & Nuclear Supply Chain">Engineering &amp; Nuclear Supply Chain</option>
+              <option value="NHS & Healthcare Supplier">NHS &amp; Healthcare Supplier</option>
+              <option value="Managed Service Provider (MSP)">Managed Service Provider (MSP)</option>
+              <option value="Local Government / Public Sector">Local Government / Public Sector</option>
+              <option value="SME / Professional Services">SME / Professional Services</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="controlsChecklist" class="stack"></div>
+
+        <div class="grid-2">
+          <div class="status-box">
+            <span class="status-label">Live NCSC Readiness Score</span>
+            <strong id="readinessScoreText" class="status-value">0% — High Risk</strong>
+            <small id="readinessSummaryMeta" class="muted">Answer the 10 NCSC checks above</small>
+          </div>
+          <div class="status-box">
+            <span class="status-label">Priority Remediation Gaps</span>
+            <strong id="gapsCountText" class="status-value">10 Action(s)</strong>
+            <small id="gapsPreviewMeta" class="muted">All controls require verification</small>
+          </div>
+        </div>
+
+        <button type="button" id="submitAssessmentBtn" class="btn-primary">📤 Submit Assessment to Audit Log</button>
+        <p id="assessmentFeedback" class="feedback-msg"></p>
+      </div>
+
+      <div class="card stack">
+        <div class="card-header">
+          <h2>🕒 Recent Readiness Audits</h2>
+          <button type="button" id="refreshAssessmentsBtn" class="btn-outline btn-sm">↻ Refresh</button>
+        </div>
+        <ul id="assessmentsFeed" class="feed-list">
+          <li class="muted">Loading audit records...</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 2: UK GDPR 72-HOUR ICO BREACH TIMER -->
+    <section id="breachTab" class="tab-panel hidden stack">
+      <div class="card stack">
+        <div class="card-header">
+          <h2>⏱️ UK GDPR 72-Hour ICO Breach Triage</h2>
+          <span class="badge-sec">Article 33 UK GDPR</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="incidentTitleInput">Incident Summary</label>
+            <input type="text" id="incidentTitleInput" maxlength="90" placeholder="e.g., Unencrypted laptop lost / Phishing mailbox access" />
+          </div>
+          <div>
+            <label for="dataAffectedInput">Personal Data Affected</label>
+            <input type="text" id="dataAffectedInput" maxlength="90" placeholder="e.g., Staff NI numbers, client emails, health records" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="icoRiskSelect">Risk to Individuals' Rights &amp; Freedoms</label>
+            <select id="icoRiskSelect">
+              <option value="true">High / Likely Risk — Reportable to UK ICO within 72h</option>
+              <option value="false">Low / Unlikely Risk — Internal Log Only (No ICO Report)</option>
+            </select>
+          </div>
+          <div>
+            <label for="breachNotesInput">Containment Action Taken</label>
+            <input type="text" id="breachNotesInput" maxlength="120" placeholder="e.g., Password reset, MFA enforced, device wiped" />
+          </div>
+        </div>
+
+        <button type="button" id="startBreachTimerBtn" class="btn-primary">🚨 Start 72-Hour Statutory Countdown</button>
+        <p id="breachFeedback" class="feedback-msg"></p>
+      </div>
+
+      <div class="card stack">
+        <div class="card-header">
+          <h2>⏳ Active Incident Countdowns</h2>
+          <button type="button" id="refreshBreachesBtn" class="btn-outline btn-sm">↻ Refresh</button>
+        </div>
+        <ul id="breachesFeed" class="feed-list">
+          <li class="muted">Loading active breach timers...</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: SUPPLIER & ASSET REGISTER -->
+    <section id="suppliersTab" class="tab-panel hidden stack">
+      <div class="card stack">
+        <div class="card-header">
+          <h2>📋 UK Supply Chain &amp; Asset Security Register</h2>
+          <span class="badge-sec">NCSC Supply Chain</span>
+        </div>
+        <p class="muted">Sample UK third-party supplier assurance register tracking Cyber Essentials &amp; ISO 27001 status.</p>
+        <div id="suppliersList" class="stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>CyberEssentials UK • NCSC Readiness &amp; UK GDPR Breach Triage PWA</p>
+    <p class="muted">Security: PostgreSQL RLS • Two-Tier Auditor RBAC • Salted SHA-256 Hash • XSS Sanitization</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
 
