@@ -111,19 +111,25 @@ function initReadinessChecklist() {
   const container = document.getElementById("controlsChecklist");
   if (!container) return;
 
-  container.innerHTML = NCSC_CONTROLS.map(
-    (c) => `<div class="control-row">
-      <div>
-        <small class="badge-sec">${escapeHTML(c.group)}</small>
-        <p style="margin-top:0.25rem;font-size:0.85rem;">${escapeHTML(c.label)}</p>
+  let lastGroup = "";
+  container.innerHTML = NCSC_CONTROLS.map((c) => {
+    const showHeader = c.group !== lastGroup;
+    lastGroup = c.group;
+    return `
+      ${showHeader ? `<div style="margin:1.1rem 0 0.4rem;font-weight:700;font-size:0.9rem;color:#38bdf8;letter-spacing:0.02em;">${escapeHTML(c.group)}</div>` : ""}
+      <div class="control-row">
+        <div>
+          <p style="margin:0;font-size:0.88rem;">${escapeHTML(c.label)}</p>
+        </div>
+        <select class="ncsc-select" data-id="${c.id}" data-label="${escapeHTML(c.label)}">
+          <option value="0">❌ Not Implemented</option>
+          <option value="5">🟡 Partial / In Progress</option>
+          <option value="10">✅ Compliant (Verified)</option>
+        </select>
       </div>
-      <select class="ncsc-select" data-id="${c.id}" data-label="${escapeHTML(c.label)}">
-        <option value="0">❌ Not Implemented</option>
-        <option value="5">🟡 Partial / In Progress</option>
-        <option value="10">✅ Compliant (Verified)</option>
-      </select>
-    </div>`
-  ).join("");
+    `;
+  }).join("");
+
 
   container.querySelectorAll(".ncsc-select").forEach((sel) => {
     sel.addEventListener("change", updateReadinessScore);
