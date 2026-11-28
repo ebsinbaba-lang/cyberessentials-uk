@@ -110,7 +110,9 @@ function initTabs() {
 function initReadinessChecklist() {
   const container = document.getElementById("controlsChecklist");
   if (!container) return;
-
+  
+// --- Remember the name of the group it just drew ---
+  
   let lastGroup = "";
   container.innerHTML = NCSC_CONTROLS.map((c) => {
     const showHeader = c.group !== lastGroup;
