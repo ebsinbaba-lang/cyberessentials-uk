@@ -131,7 +131,7 @@ function initReadinessChecklist() {
       </div>
     `;
   }).join("");
-
+ 
 
   container.querySelectorAll(".ncsc-select").forEach((sel) => {
     sel.addEventListener("change", updateReadinessScore);
