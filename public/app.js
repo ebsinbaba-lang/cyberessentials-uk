@@ -385,6 +385,11 @@ async function initAuditorPortal() {
   toggleBtn?.addEventListener("click", () => {
     adminPanel.classList.toggle("hidden");
   });
+  
+    document.getElementById("fillDemoAuditorBtn")?.addEventListener("click", () => {
+    document.getElementById("adminEmail").value = "auditor.demo@cyberessentials.uk";
+    document.getElementById("adminPassword").value = "DemoAudit2026!";
+  });
 
   document.getElementById("adminLoginForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
